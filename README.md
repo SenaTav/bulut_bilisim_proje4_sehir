@@ -3,6 +3,8 @@
 Bu proje, Bulut Bilisim dersi icin gelistirilmis bir akilli sehir IoT uygulamasidir. Python ile uretilen sensor verileri MQTT protokolu kullanilarak AWS IoT Core'a gonderilir. AWS Lambda verileri isleyerek MongoDB Atlas'a kaydeder. Flask tabanli dashboard ise verileri tablo ve grafik olarak gosterir.
 
 Video:https://youtu.be/dgGy8dRIF78
+
+site linki: http://63.179.139.185
 ---
 
 ## Sistem Mimarisi

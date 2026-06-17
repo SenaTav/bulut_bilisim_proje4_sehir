@@ -4,7 +4,7 @@ Bu proje, Bulut Bilisim dersi icin gelistirilmis bir akilli sehir IoT uygulamasi
 
 Video:https://youtu.be/dgGy8dRIF78
 
-site linki: http://63.179.139.185
+site linki: http://98.82.178.113
 ---
 
 ## Sistem Mimarisi

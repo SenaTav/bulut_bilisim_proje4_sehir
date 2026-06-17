@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Akıllı Şehir IoT Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>Akıllı Şehir IoT Dashboard</h1>
+        <p class="subtitle">İstanbul ilçelerinden gelen IoT sensör verileri</p>
+
+        <div class="cards">
+            <div class="card">
+                <h3>Toplam Kayıt</h3>
+                <p id="totalRecords">{{ stats.total_records }}</p>
+            </div>
+
+            <div class="card">
+                <h3>Ortalama Sıcaklık</h3>
+                <p id="avgTemperature">{{ stats.averages.temperature }} °C</p>
+            </div>
+
+            <div class="card">
+                <h3>Ortalama Hava Kalitesi</h3>
+                <p id="avgAirQuality">{{ stats.averages.air_quality }}</p>
+            </div>
+
+            <div class="card">
+                <h3>Ortalama Trafik Yoğunluğu</h3>
+                <p id="avgTrafficDensity">{{ stats.averages.traffic_density }}%</p>
+            </div>
+
+            <div class="card">
+                <h3>Ortalama Gürültü</h3>
+                <p id="avgNoiseLevel">{{ stats.averages.noise_level }} dB</p>
+            </div>
+        </div>
+
+        <div class="chart-box">
+            <h2>Son Sensör Verileri</h2>
+            <canvas id="sensorChart"></canvas>
+        </div>
+
+        <h2>Son Kayıtlar</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Cihaz</th>
+                    <th>İlçe</th>
+                    <th>Sıcaklık</th>
+                    <th>Hava Kalitesi</th>
+                    <th>Trafik</th>
+                    <th>Otopark</th>
+                    <th>Gürültü</th>
+                    <th>Zaman</th>
+                </tr>
+            </thead>
+            <tbody id="sensorTableBody">
+                {% for record in records %}
+                <tr>
+                    <td>{{ record.device_id }}</td>
+                    <td>{{ record.district }}</td>
+                    <td>{{ record.temperature }}</td>
+                    <td>{{ record.air_quality }}</td>
+                    <td>{{ record.traffic_density }}</td>
+                    <td>{{ record.parking_occupancy }}</td>
+                    <td>{{ record.noise_level }}</td>
+                    <td>{{ record.timestamp }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+    let sensorChart = null
+
+    async function updateStats() {
+        const response = await fetch("/api/stats")
+        const stats = await response.json()
+
+        document.getElementById("totalRecords").textContent = stats.total_records
+        document.getElementById("avgTemperature").textContent = stats.averages.temperature + " °C"
+        document.getElementById("avgAirQuality").textContent = stats.averages.air_quality
+        document.getElementById("avgTrafficDensity").textContent = "%"+stats.averages.traffic_density
+        document.getElementById("avgNoiseLevel").textContent = stats.averages.noise_level + " dB"
+    }
+
+    async function updateTableAndChart() {
+        const response = await fetch("/api/sensor-data")
+        const data = await response.json()
+
+        const tableData = [...data]
+        const chartData = [...data].reverse()
+
+        const tableBody = document.getElementById("sensorTableBody")
+        tableBody.innerHTML = ""
+
+        tableData.forEach(function(record) {
+            const row = document.createElement("tr")
+
+            row.innerHTML = `
+                <td>${record.device_id}</td>
+                <td>${record.district}</td>
+                <td>${record.temperature}</td>
+                <td>${record.air_quality}</td>
+                <td>${record.traffic_density}</td>
+                <td>${record.parking_occupancy}</td>
+                <td>${record.noise_level}</td>
+                <td>${record.timestamp}</td>
+            `
+
+            tableBody.appendChild(row)
+        })
+
+        const labels = chartData.map(item => item.device_id + " - " + item.district)
+        const temperature = chartData.map(item => item.temperature)
+        const airQuality = chartData.map(item => item.air_quality)
+        const trafficDensity = chartData.map(item => item.traffic_density)
+        const parkingOccupancy = chartData.map(item => item.parking_occupancy)
+        const noiseLevel = chartData.map(item => item.noise_level)
+
+        if (sensorChart === null) {
+            const chartArea = document.getElementById("sensorChart")
+
+            sensorChart = new Chart(chartArea, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: "Sıcaklık",
+                            data: temperature
+                        },
+                        {
+                            label: "Hava Kalitesi",
+                            data: airQuality
+                        },
+                        {
+                            label: "Trafik Yoğunluğu",
+                            data: trafficDensity
+                        },
+                        {
+                            label: "Otopark Doluluğu",
+                            data: parkingOccupancy
+                        },
+                        {
+                            label: "Gürültü Seviyesi",
+                            data: noiseLevel
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            })
+        } else {
+            sensorChart.data.labels = labels
+            sensorChart.data.datasets[0].data = temperature
+            sensorChart.data.datasets[1].data = airQuality
+            sensorChart.data.datasets[2].data = trafficDensity
+            sensorChart.data.datasets[3].data = parkingOccupancy
+            sensorChart.data.datasets[4].data = noiseLevel
+            sensorChart.update()
+        }
+    }
+
+    async function updateDashboard() {
+        await updateStats()
+        await updateTableAndChart()
+    }
+
+    updateDashboard()
+    setInterval(updateDashboard, 5000)
+</script>
+    </script>
+</body>
+</html>
